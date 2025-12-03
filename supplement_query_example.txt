@@ -1,0 +1,57 @@
+SUPPLEMENT QUERY - Start Date Within 10 Days
+=============================================
+
+Test Data:
+- start_date: 2025-11-24 (9 days ago)
+- end_date: 2025-12-04 (tomorrow)
+- Today: 2025-12-03
+
+SOLUTION 1: Using date subtraction with BETWEEN operator
+---------------------------------------------------------
+{$kohls_cash_rewards.query = [
+  'cID' => $contact.id,
+  'end_date' => ['gt' => {$smarty.now|date_format:'%Y-%m-%d'}],
+  'start_date' => ['BETWEEN' => [
+    {$smarty.now|date_format:'%Y-%m-%d'|strtotime:'-10 days'|date_format:'%Y-%m-%d'},
+    {$smarty.now|date_format:'%Y-%m-%d'}
+  ]]
+]}
+
+SOLUTION 2: Using >= operator (start_date is within last 10 days)
+------------------------------------------------------------------
+{$kohls_cash_rewards.query = [
+  'cID' => $contact.id,
+  'end_date' => ['gt' => {$smarty.now|date_format:'%Y-%m-%d'}],
+  'start_date' => ['>=' => {$smarty.now|date_format:'%Y-%m-%d %H:%M:%S'|strtotime:'-10 days'|date_format:'%Y-%m-%d'}]
+]}
+
+SOLUTION 3: Using relative date format (CiviCRM style)
+-------------------------------------------------------
+{$kohls_cash_rewards.query = [
+  'cID' => $contact.id,
+  'end_date' => ['gt' => 'now'],
+  'start_date' => ['>=' => 'now - 10 days']
+]}
+
+SOLUTION 4: PHP-style date calculation
+---------------------------------------
+{assign var="ten_days_ago" value=$smarty.now-864000}
+{$kohls_cash_rewards.query = [
+  'cID' => $contact.id,
+  'end_date' => ['gt' => {$smarty.now|date_format:'%Y-%m-%d'}],
+  'start_date' => ['>=' => {$ten_days_ago|date_format:'%Y-%m-%d'}]
+]}
+
+Note: 864000 = 10 days * 24 hours * 60 minutes * 60 seconds
+
+RECOMMENDED SOLUTION (Most Compatible):
+----------------------------------------
+{$kohls_cash_rewards.query = [
+  'cID' => $contact.id,
+  'end_date' => ['>' => {$smarty.now|date_format:'%Y-%m-%d'}],
+  'start_date' => ['>=' => {($smarty.now - 864000)|date_format:'%Y-%m-%d'}]
+]}
+
+This should match your test record because:
+- start_date (2025-11-24) >= 2025-11-23 (10 days ago) ✓
+- end_date (2025-12-04) > 2025-12-03 (today) ✓
